@@ -92,6 +92,7 @@ public partial class FixRuleDisplayItem : ObservableObject
             new FixHyphensInDialog(),
             new FixHyphensRemoveDashSingleLine(),
             new FixInvalidItalicTags(),
+            new FixKoreanCommonTypos { FixAction = Se.Language.Tools.FixCommonErrors.FixKoreanCommonTypos },
             new FixLongDisplayTimes(),
             new FixLongLines(),
             new FixMissingOpenBracket(),

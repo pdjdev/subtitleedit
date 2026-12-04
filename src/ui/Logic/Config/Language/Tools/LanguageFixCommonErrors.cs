@@ -43,6 +43,7 @@ public class LanguageFixCommonErrors
     public string NormalizeStrings { get; set; }
     public string FixTurkishAnsi { get; set; }
     public string FixDanishLetterI { get; set; }
+    public string FixKoreanCommonTypos { get; set; }
     public string FixSpanishInvertedQuestionAndExclamationMarks { get; set; }
     public string AddMissingQuote { get; set; }
     public string AddMissingQuotes { get; set; }
@@ -177,6 +178,7 @@ public class LanguageFixCommonErrors
         FixOcrErrorExample = "D0n't -> Don't";
         FixTurkishAnsi = "Fix Turkish ANSI (Icelandic) letters to Unicode";
         FixDanishLetterI = "Fix Danish letter 'i'";
+        FixKoreanCommonTypos = "Fix common Korean typos";
         FixSpanishInvertedQuestionAndExclamationMarks = "Fix Spanish inverted question and exclamation marks";
         AddMissingQuote = "Add missing quote (\")";
         AddMissingQuotes = "Add missing quotes (\")";

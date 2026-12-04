@@ -50,6 +50,27 @@ public class FixCommonErrorsRuleSearchTests
     }
 
     [AvaloniaFact]
+    public void KoreanTyposRule_FollowsLanguageSelectionAndKeepsItsCheckState()
+    {
+        var vm = MakeViewModel(out var profile);
+        var rule = Assert.Single(FixCommonErrorsViewModel.MakeRules("ko"),
+            r => r.FixCommonErrorFunctionName == "FixKoreanCommonTypos");
+        Assert.False(rule.IsSelected);
+        profile.AllFixRules.Add(rule);
+
+        vm.SelectedLanguage = new LanguageDisplayItem(System.Globalization.CultureInfo.GetCultureInfo("ko-KR"), "Korean");
+        Assert.Contains(rule, profile.FixRules);
+        rule.IsSelected = true;
+
+        vm.SelectedLanguage = new LanguageDisplayItem(System.Globalization.CultureInfo.GetCultureInfo("en-US"), "English");
+        Assert.DoesNotContain(rule, profile.FixRules);
+
+        vm.SelectedLanguage = new LanguageDisplayItem(System.Globalization.CultureInfo.GetCultureInfo("ko-KR"), "Korean");
+        Assert.Contains(rule, profile.FixRules);
+        Assert.True(rule.IsSelected);
+    }
+
+    [AvaloniaFact]
     public void SearchText_FiltersRulesByName_CaseInsensitive()
     {
         var vm = MakeViewModel(out var profile);

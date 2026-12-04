@@ -2121,6 +2121,7 @@
       "normalizeStrings": "문자열 정규화",
       "fixTurkishAnsi": "터키어 ANSI(아이슬란드어) 문자를 유니코드로 변환",
       "fixDanishLetterI": "덴마크어 문자 ‘i’ 수정",
+      "fixKoreanCommonTypos": "자주 나는 한국어 오타 수정",
       "fixSpanishInvertedQuestionAndExclamationMarks": "스페인어의 뒤집힌 물음표와 느낌표 수정",
       "addMissingQuote": "누락된 따옴표(\")를 추가",
       "addMissingQuotes": "누락된 따옴표(\")를 추가",
