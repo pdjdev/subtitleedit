@@ -53,6 +53,7 @@ public partial class RemoveTextForHearingImpairedViewModel : ObservableObject, I
     [ObservableProperty] private string _customStart;
     [ObservableProperty] private string _customEnd;
     [ObservableProperty] private bool _isOnlySeparateLine;
+    [ObservableProperty] private bool _adjustTimingProportionally;
     [ObservableProperty] private bool _isRemoveTextBeforeColonOn;
     [ObservableProperty] private bool _isRemoveTextBeforeColonUppercaseOn;
     [ObservableProperty] private bool _isRemoveTextBeforeColonSeparateLineOn;
@@ -213,6 +214,14 @@ public partial class RemoveTextForHearingImpairedViewModel : ObservableObject, I
             var p = _subtitle.Paragraphs[index];
             if (fixByIndex.TryGetValue(index, out var fixedParagraph) && fixedParagraph.Apply)
             {
+                // Copy before changing timing; keep the input and its paragraph IDs intact.
+                p = new Paragraph(p, generateNewId: false);
+                if (AdjustTimingProportionally)
+                {
+                    var (startTrim, endTrim) = GetTimingTrim(p, fixedParagraph.After);
+                    p.StartTime.TotalMilliseconds += startTrim;
+                    p.EndTime.TotalMilliseconds -= endTrim;
+                }
                 p.Text = fixedParagraph.After;
             }
 
@@ -221,6 +230,63 @@ public partial class RemoveTextForHearingImpairedViewModel : ObservableObject, I
 
         result.RemoveEmptyLines();
         return result;
+    }
+
+    private static (double Start, double End) GetTimingTrim(Paragraph paragraph, string after)
+    {
+        var general = Se.Settings.General;
+        var minDuration = Math.Max(1, general.SubtitleMinimumDisplayMilliseconds);
+        var cps = general.SubtitleMaximumCharactersPerSeconds;
+        var count = (double)Nikse.SubtitleEdit.Core.Common.TextLengthCalculator.CalcFactory
+            .MakeCalculator(general.CpsLineLengthStrategy).CountCharacters(after, true);
+        var readingTime = cps > 0 ? Math.Ceiling(count * 1000 / cps) : 0;
+        return CalculateTimingTrim(paragraph.Text, after, paragraph.DurationTotalMilliseconds,
+            Math.Max(minDuration, readingTime));
+    }
+
+    // A deliberately conservative estimate, not audio alignment: only complete, bracketed
+    // annotations at the edges of a cue are eligible, and the remaining lines must match exactly.
+    internal static (double Start, double End) CalculateTimingTrim(string before, string after,
+        double duration, double minimumDuration)
+    {
+        static string[] Lines(string text) => text.Replace("\r\n", "\n").Replace('\r', '\n')
+            .Split('\n').Select(s => s.Trim()).Where(s => s.Length > 0).ToArray();
+        static bool IsAnnotation(string line) => System.Text.RegularExpressions.Regex.IsMatch(line,
+            @"^(?:\[[^\[\]]+\]|\([^()]+\)|\{[^{}]+\})(?:\s*(?:\[[^\[\]]+\]|\([^()]+\)|\{[^{}]+\}))*$");
+
+        var original = Lines(before);
+        var remaining = Lines(after);
+        if (remaining.Length == 0 || remaining.Length >= original.Length ||
+            !double.IsFinite(duration) || !double.IsFinite(minimumDuration) || duration <= 0)
+        {
+            return (0, 0);
+        }
+
+        var offset = -1;
+        for (var i = 0; i <= original.Length - remaining.Length; i++)
+        {
+            if (!original.Skip(i).Take(remaining.Length).SequenceEqual(remaining, StringComparer.Ordinal))
+            {
+                continue;
+            }
+            if (offset >= 0) // ambiguous alignment
+            {
+                return (0, 0);
+            }
+            offset = i;
+        }
+        if (offset < 0 || !original.Take(offset).All(IsAnnotation) ||
+            !original.Skip(offset + remaining.Length).All(IsAnnotation))
+        {
+            return (0, 0);
+        }
+
+        var trailing = original.Length - offset - remaining.Length;
+        var requested = duration * (offset + trailing) / original.Length;
+        var allowed = Math.Max(0, duration - Math.Max(1, minimumDuration));
+        var trim = Math.Min(requested, allowed);
+        var removed = offset + trailing;
+        return (Math.Floor(trim * offset / removed), Math.Floor(trim * trailing / removed));
     }
 
     [RelayCommand]
@@ -447,7 +513,16 @@ public partial class RemoveTextForHearingImpairedViewModel : ObservableObject, I
                     apply = oldApplyWithoutId.Value;
                 }
 
-                newFixes.Add(new RemoveItem(apply, index, p.Text, newText, p));
+                var item = new RemoveItem(apply, index, p.Text, newText, p);
+                if (AdjustTimingProportionally)
+                {
+                    var (startTrim, endTrim) = GetTimingTrim(p, newText);
+                    if (startTrim > 0 || endTrim > 0)
+                    {
+                        item.TimingChange = $"+{startTrim:0} / -{endTrim:0}";
+                    }
+                }
+                newFixes.Add(item);
             }
         }
 
@@ -458,7 +533,8 @@ public partial class RemoveTextForHearingImpairedViewModel : ObservableObject, I
             {
                 if (newFixes[i].Index != Fixes[i].Index ||
                     newFixes[i].Before != Fixes[i].Before ||
-                    newFixes[i].After != Fixes[i].After)
+                    newFixes[i].After != Fixes[i].After ||
+                    newFixes[i].TimingChange != Fixes[i].TimingChange)
                 {
                     same = false;
                     break;
