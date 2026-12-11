@@ -239,6 +239,26 @@ public class RemoveTextForHearingImpairedViewModelTests
         Assert.Empty(vm.Fixes);
     }
 
+    [Theory]
+    [InlineData("[dish shatters]\nOh no!", "Oh no!", 2000, 1000, 1000, 0)]
+    [InlineData("Oh no!\n[dish shatters]", "Oh no!", 2000, 1000, 0, 1000)]
+    [InlineData("[noise]\nOh no!\n(sighs)", "Oh no!", 3000, 1000, 1000, 1000)]
+    [InlineData("[noise]\r\nOh no!", "Oh no!", 2000, 1500, 500, 0)]
+    [InlineData("[noise]\nOh no!", "Oh no!", 500, 1000, 0, 0)]
+    [InlineData("[noise] Oh no!", "Oh no!", 2000, 1000, 0, 0)]
+    [InlineData("SPEAKER:\nOh no!", "Oh no!", 2000, 1000, 0, 0)]
+    [InlineData("Hello\n[noise]\nthere", "Hello\nthere", 3000, 1000, 0, 0)]
+    [InlineData("[noise]", "", 2000, 1000, 0, 0)]
+    [InlineData("[noise] Oh no! [noise]\nHello", "Hello", 2000, 1000, 0, 0)]
+    public void ProportionalTiming_OnlyTrimsUnambiguousAnnotationEdges(string before, string after,
+        double duration, double minimumDuration, double expectedStart, double expectedEnd)
+    {
+        var (start, end) = RemoveTextForHearingImpairedViewModel.CalculateTimingTrim(
+            before, after, duration, minimumDuration);
+        Assert.Equal(expectedStart, start);
+        Assert.Equal(expectedEnd, end);
+    }
+
     [Fact]
     public void RealChange_IsStillAFix()
     {
