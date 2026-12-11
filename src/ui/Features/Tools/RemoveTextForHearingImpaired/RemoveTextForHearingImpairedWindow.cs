@@ -182,6 +182,8 @@ public class RemoveTextForHearingImpairedWindow : Window
                 MakeToggleWithField(nameof(vm.IsRemoveTextUppercaseLineOn), l.IfLineIsUppercase, textBoxWhitelist).WithMarginTop(4),
                 MakeToggleWithField(nameof(vm.IsRemoveTextContainsOn), l.IfLineContains, textBoxContains),
                 EditorChrome.MakeToggleRow(nameof(vm.IsRemoveOnlyMusicSymbolsOn), l.IfLineOnlyContainsMusicSymbols),
+                EditorChrome.MakeToggleRow(nameof(vm.AdjustTimingProportionally), l.AdjustTimingProportionally)
+                    .WithBindIsVisible(nameof(vm.IsApplyVisible)),
             }
         };
 
@@ -272,6 +274,14 @@ public class RemoveTextForHearingImpairedWindow : Window
                     HeaderTheme = UiUtil.TableViewColumnHeaderTheme,
                     Binding = new Binding(nameof(RemoveItem.After)),
                     Width = new GridLength(1, GridUnitType.Star),
+                },
+                new SeTableViewColumn
+                {
+                    Header = Se.Language.Tools.RemoveTextForHearingImpaired.TimingChangeMilliseconds,
+                    CellTheme = UiUtil.TableViewCellTheme,
+                    HeaderTheme = UiUtil.TableViewColumnHeaderTheme,
+                    Binding = new Binding(nameof(RemoveItem.TimingChange)),
+                    Width = new GridLength(125),
                 },
         });
         dataGrid.Bind(TableView.SelectedItemProperty, new Binding(nameof(_vm.SelectedFix)));
