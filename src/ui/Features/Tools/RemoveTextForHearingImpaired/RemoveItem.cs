@@ -10,6 +10,7 @@ public partial class RemoveItem : ObservableObject
     public int IndexDisplay { get; set; }
     public string Before { get; set; }
     public string After { get; set; }
+    public string TimingChange { get; set; } = string.Empty;
     public Paragraph Paragraph { get; set; }
 
     public RemoveItem(bool apply, int index, string before, string after, Paragraph paragraph)
