@@ -18,6 +18,8 @@ public class LanguageRemoveTextForHearingImpaired
     public string IfLineOnlyContainsMusicSymbols { get; set; }
     public string RemoveInterjections { get; set; }
     public string LinesFoundX { get; set; }
+    public string AdjustTimingProportionally { get; set; }
+    public string TimingChangeMilliseconds { get; set; }
 
     public LanguageRemoveTextForHearingImpaired()
     {
@@ -37,5 +39,7 @@ public class LanguageRemoveTextForHearingImpaired
         IfLineOnlyContainsMusicSymbols = "If line only contains music symbols";
         RemoveInterjections = "Remove interjections";
         LinesFoundX = "Lines found: {0}";
+        AdjustTimingProportionally = "Trim timing proportionally";
+        TimingChangeMilliseconds = "Timing (ms)";
     }
 }
